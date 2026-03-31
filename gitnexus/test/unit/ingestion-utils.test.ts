@@ -621,7 +621,7 @@ describe('extractFunctionName', () => {
 });
 
 describe('getTreeSitterBufferSize', () => {
-  it('returns minimum 512KB for small files', () => {
+  it('returns minimum 1024KB for small files', () => {
     expect(getTreeSitterBufferSize(100)).toBe(TREE_SITTER_BUFFER_SIZE);
     expect(getTreeSitterBufferSize(0)).toBe(TREE_SITTER_BUFFER_SIZE);
     expect(getTreeSitterBufferSize(1000)).toBe(TREE_SITTER_BUFFER_SIZE);

@@ -142,6 +142,16 @@ const CHUNK_BYTE_BUDGET = 20 * 1024 * 1024; // 20MB
 /** Max AST trees to keep in LRU cache */
 const AST_CACHE_CAP = 50;
 
+/**
+ * Append potentially huge batches without spreading them into a single push() call.
+ * V8 can throw "Maximum call stack size exceeded" when the argument list gets too large.
+ */
+export function appendAllSafe<T>(target: T[], source: readonly T[]): void {
+  for (let i = 0; i < source.length; i++) {
+    target.push(source[i]!);
+  }
+}
+
 /** Minimum percentage of files that must benefit from cross-file seeding to justify the re-resolution pass. */
 const CROSS_FILE_SKIP_THRESHOLD = 0.03;
 /** Hard cap on files re-processed during cross-file propagation. */
@@ -873,11 +883,11 @@ async function runChunkedParseAndResolve(
             );
           }
         }
-        deferredWorkerCalls.push(...chunkWorkerData.calls);
-        deferredWorkerHeritage.push(...chunkWorkerData.heritage);
-        deferredConstructorBindings.push(...chunkWorkerData.constructorBindings);
+        appendAllSafe(deferredWorkerCalls, chunkWorkerData.calls);
+        appendAllSafe(deferredWorkerHeritage, chunkWorkerData.heritage);
+        appendAllSafe(deferredConstructorBindings, chunkWorkerData.constructorBindings);
         if (chunkWorkerData.assignments?.length) {
-          deferredAssignments.push(...chunkWorkerData.assignments);
+          appendAllSafe(deferredAssignments, chunkWorkerData.assignments);
         }
 
         // Heritage + Routes — calls deferred until all chunks have contributed heritage
@@ -912,23 +922,23 @@ async function runChunkedParseAndResolve(
         ]);
         // Collect TypeEnv file-scope bindings for exported type enrichment
         if (chunkWorkerData.typeEnvBindings?.length) {
-          workerTypeEnvBindings.push(...chunkWorkerData.typeEnvBindings);
+          appendAllSafe(workerTypeEnvBindings, chunkWorkerData.typeEnvBindings);
         }
         // Collect fetch() calls for Next.js route matching
         if (chunkWorkerData.fetchCalls?.length) {
-          allFetchCalls.push(...chunkWorkerData.fetchCalls);
+          appendAllSafe(allFetchCalls, chunkWorkerData.fetchCalls);
         }
         if (chunkWorkerData.routes?.length) {
-          allExtractedRoutes.push(...chunkWorkerData.routes);
+          appendAllSafe(allExtractedRoutes, chunkWorkerData.routes);
         }
         if (chunkWorkerData.decoratorRoutes?.length) {
-          allDecoratorRoutes.push(...chunkWorkerData.decoratorRoutes);
+          appendAllSafe(allDecoratorRoutes, chunkWorkerData.decoratorRoutes);
         }
         if (chunkWorkerData.toolDefs?.length) {
-          allToolDefs.push(...chunkWorkerData.toolDefs);
+          appendAllSafe(allToolDefs, chunkWorkerData.toolDefs);
         }
         if (chunkWorkerData.ormQueries?.length) {
-          allORMQueries.push(...chunkWorkerData.ormQueries);
+          appendAllSafe(allORMQueries, chunkWorkerData.ormQueries);
         }
       } else {
         await processImports(graph, chunkFiles, astCache, ctx, undefined, repoPath, allPaths);
@@ -1017,7 +1027,7 @@ async function runChunkedParseAndResolve(
     // Extract fetch() calls for Next.js route matching (sequential path)
     const chunkFetchCalls = await extractFetchCallsFromFiles(chunkFiles, astCache);
     if (chunkFetchCalls.length > 0) {
-      allFetchCalls.push(...chunkFetchCalls);
+      appendAllSafe(allFetchCalls, chunkFetchCalls);
     }
     // Extract ORM queries (sequential path)
     for (const f of chunkFiles) {

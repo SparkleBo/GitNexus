@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { topologicalLevelSort } from '../../src/core/ingestion/pipeline.js';
+import { appendAllSafe, topologicalLevelSort } from '../../src/core/ingestion/pipeline.js';
 
 describe('topologicalLevelSort', () => {
   it('returns empty levels for empty graph', () => {
@@ -144,5 +144,17 @@ describe('topologicalLevelSort', () => {
     const uniqueFiles = new Set(allFiles);
     expect(uniqueFiles.size).toBe(allFiles.length);
     expect(uniqueFiles.size).toBe(4);
+  });
+});
+
+describe('appendAllSafe', () => {
+  it('appends very large arrays without overflowing the stack', () => {
+    const target: number[] = [];
+    const source = Array.from({ length: 200_000 }, (_, i) => i);
+
+    expect(() => appendAllSafe(target, source)).not.toThrow();
+    expect(target).toHaveLength(source.length);
+    expect(target[0]).toBe(0);
+    expect(target.at(-1)).toBe(source.length - 1);
   });
 });
